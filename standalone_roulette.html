@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>アルキメデア風ルーレット</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0c10;
+            --bg-card: #1a1d26;
+            --accent: #4ade80;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #2e3344;
+            --error: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-bottom: 24px;
+            margin-bottom: 32px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--bg-dark);
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        .title span { color: var(--accent); }
+
+        .roulette-disclaimer {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid rgba(74, 222, 128, 0.5);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .roulette-disclaimer p { margin: 0; }
+
+        .streamer-note {
+            margin-top: 8px !important;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.6);
+            filter: brightness(1.1);
+        }
+
+        .primary-btn::after {
+            content: '';
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg); transition: 0.5s;
+        }
+
+        .primary-btn:hover::after { left: 120%; }
+
+        #roulette-container {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+            user-select: none;
+            caret-color: transparent;
+        }
+
+        .roulette-section-header {
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(74, 222, 128, 0.2);
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .mod-constraint {
+            color: var(--error);
+            font-size: 13px;
+            font-weight: 800;
+            margin-left: 12px;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        .roulette-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .roulette-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .card-image-wrapper {
+            width: 100%;
+            aspect-ratio: 16/9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%);
+            border-radius: 12px;
+        }
+
+        .card-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
+        }
+
+        .card-name {
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* Helminth Box */
+        .helminth-box {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(74, 222, 128, 0.15);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+            position: relative;
+        }
+
+        .helminth-icon-wrapper {
+            width: 32px; height: 32px; flex-shrink: 0;
+            background: rgba(74, 222, 128, 0.05);
+            border-radius: 4px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .helminth-icon { width: 100%; height: 100%; object-fit: contain; }
+
+        .helminth-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+
+        .helminth-name { font-size: 12px; font-weight: 800; color: #4ade80; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+
+        .helminth-origin { font-size: 10px; color: var(--text-secondary); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+
+        /* Jersey Slot Style */
+        .helminth-slot-jersey {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            border-radius: 6px;
+            padding: 4px 8px;
+            min-width: 44px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .jersey-label {
+            font-size: 8px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.8);
+            letter-spacing: 0.05em;
+            line-height: 1;
+            margin-bottom: 2px;
+        }
+
+        .jersey-number {
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 768px) { .roulette-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <h1 class="title">アルキメデア風<span>ルーレット</span></h1>
+                <button id="spin-btn" class="primary-btn">抽選を開始</button>
+            </div>
+            <div class="roulette-disclaimer">
+                <p>・当ルーレットはお遊びのスパイスであり無理な場合は無理と諦めてください。</p>
+                <p>・基本元武器を抽選するようにしていますがたまに上位版（Prime、Prisma、Vandal、Wraith、Kuva、Tenet、Coda）が抽選される場合がありますが好きなバージョンを使用してください。</p>
+                <p>・縛りで変更したビルドを元に戻すのを忘れないでください。</p>
+                <p class="streamer-note">【Twitch配信者の方へ】 チャンネルポイントで利用する場合、「基本機能」「ヘルミンスあり」「MOD縛りあり」の3段階でポイントを分け、MOD縛りは高額設定にすることをオススメします。</p>
+            </div>
+        </div>
+        <div id="roulette-container">
+            <p style="opacity: 0.5; text-align: center; padding: 100px;">「抽選を開始」をクリックして、構成を生成します。</p>
+        </div>
+    </div>
+
+    <script>
+        const rouletteManager = {
+            API_WARFRAMES: 'https://api.warframestat.us/warframes',
+            API_WEAPONS: 'https://api.warframestat.us/weapons',
+            API_ITEMS: 'https://api.warframestat.us/items',
+            IMAGE_BASE: 'https://cdn.warframestat.us/img/',
+            
+            helminthAbilities: ['Empower', 'Energized Munitions', 'Marked for Death', 'Master\'s Summons', 'Perspicacity', 'Rebuild Shields', 'Shooting Gallery', 'Silence', 'Roar', 'Warcry', 'Eclipse', 'Nourish', 'Gloom', 'Pillage', 'Tharros Strike', 'Condemn', 'Fire Walker', 'Elemental Ward', 'Larva', 'Resonator', 'Banish', 'Radial Blind', 'Smite', 'Ensnare', 'Quiver', 'Terrify', 'Breach Surge', 'Molt', 'Ice Wave', 'Shuriken', 'Sonic Boom', 'Pull', 'Tesla Bank', 'Fire Blast', 'Decoy', 'Airburst', 'Bloodletting', 'Spellbind', 'Null Star', 'Spectrorage', 'Well of Life', 'Dispensary', 'Vial Rush', 'Wrathful Advance', 'Lull', 'Enthrall', 'Xata\'s Whisper', 'Hideous Resistance', 'Voracious Metastasis', 'Sickened Pulse', 'Golden Instinct', 'Parasitic Armor', 'Sentient Wrath', 'Thermal Sundering'],
+
+            abilityMetadata: {},
+
+            getRootName(name) {
+                let root = name || '';
+                const variantPatterns = [/\bPrime\b/gi, /\bPrisma\b/gi, /\bVandal\b/gi, /\bWraith\b/gi, /\bDex\b/gi, /\bMutalist\b/gi, /\bRakta\b/gi, /\bSynoid\b/gi, /\bSancti\b/gi, /\bTelos\b/gi, /\bSecura\b/gi, /\bVaykor\b/gi, /\bUmbra\b/gi, /\bMK1-\b/gi, /\bKuva\b/gi, /\bTenet\b/gi, /\bCoda\b/gi, /\bMara\b/gi, /\bCarmine\b/gi];
+                variantPatterns.forEach(pattern => { root = root.replace(pattern, ''); });
+                return root.replace(/\s+/g, ' ').trim();
+            },
+
+            isVariant(name) {
+                if (!name) return false;
+                const variants = ['Prime', 'Prisma', 'Vandal', 'Wraith', 'Dex', 'Mutalist', 'Rakta', 'Synoid', 'Sancti', 'Telos', 'Secura', 'Vaykor', 'Umbra', 'MK1-', 'Kuva', 'Tenet', 'Coda', 'Mara', 'Carmine'];
+                return variants.some(v => name.includes(v));
+            },
+
+            async fetchData() {
+                try {
+                    const [wfRes, wpRes, itemRes] = await Promise.all([fetch(this.API_WARFRAMES), fetch(this.API_WEAPONS), fetch(this.API_ITEMS)]);
+                    const wfs = await wfRes.json();
+                    const wps = await wpRes.json();
+                    const items = await itemRes.json();
+                    return this.processData(wfs, wps, items);
+                } catch (e) { console.error('Fetch error:', e); return null; }
+            },
+
+            processData(wfs, wps, items) {
+                const result = { warframes: [], primary: [], secondary: [], melee: [], companion: [] };
+                this.abilityMetadata = {};
+                wfs.forEach(wf => {
+                    const baseFrameName = wf.name === 'Helminth' ? 'Helminth' : this.getRootName(wf.name);
+                    if (wf.abilities) {
+                        wf.abilities.forEach(ab => {
+                            if (this.helminthAbilities.includes(ab.name)) {
+                                if (!this.abilityMetadata[ab.name] || !this.isVariant(wf.name)) {
+                                    this.abilityMetadata[ab.name] = { icon: ab.imageName ? `${this.IMAGE_BASE}${ab.imageName}` : null, originalFrame: baseFrameName };
+                                }
+                            }
+                        });
+                    }
+                    if (wf.type === 'Warframe' && wf.name !== 'Helminth' && !wf.name.includes('Voidrig') && !wf.name.includes('Bonewidow')) {
+                        result.warframes.push({ name: wf.name, rootName: this.getRootName(wf.name), image: wf.imageName ? `${this.IMAGE_BASE}${wf.imageName}` : null });
+                    }
+                });
+                wps.forEach(wp => {
+                    if (!wp.name) return;
+                    const cat = wp.category || '';
+                    const path = wp.uniqueName || '';
+                    const modularJunk = ['jai', 'ruhang', 'peye', 'laka', 'kwath', 'kroostra', 'seekalla', 'jayap', 'brash', 'splat', 'bellows', 'tremor', 'steadyslam', 'killstream'];
+                    if (modularJunk.some(k => wp.name.toLowerCase().includes(k))) return;
+                    const formatted = { name: wp.name, rootName: this.getRootName(wp.name), image: wp.imageName ? `${this.IMAGE_BASE}${wp.imageName}` : null };
+                    if (path.includes('/Modular/')) {
+                        const isStrike = path.toLowerCase().includes('/strikes/');
+                        const isChamber = path.toLowerCase().includes('/chambers/');
+                        if (cat === 'Melee' && !isStrike) return;
+                        if ((cat === 'Primary' || cat === 'Secondary') && !isChamber) return;
+                    }
+                    if (cat === 'Primary') result.primary.push(formatted);
+                    else if (cat === 'Secondary') result.secondary.push(formatted);
+                    else if (cat === 'Melee') result.melee.push(formatted);
+                });
+                items.forEach(it => {
+                    if (!it.name) return;
+                    const cat = it.category || '';
+                    const type = it.type || '';
+                    const path = it.uniqueName || '';
+                    const lowerName = it.name.toLowerCase();
+
+                    if (cat !== 'Sentinels' && cat !== 'Pets' && cat !== 'Robotic') return;
+
+                    const junk = ['template', 'blueprint', 'skin', 'core', 'bracket', 'gyro', 'stabilizer', 'antigen', 'mutagen', 'component', 'module', 'model', 'harness', 'propulsion', 'weapon', 'access', 'gene-masking'];
+                    if (junk.some(k => lowerName.includes(k))) return;
+
+                    const companionTypes = ['Sentinel', 'Pet', 'Kubrow', 'Kavat', 'Predasite', 'Vulpaphyla', 'Hound', 'MOA', 'Beast'];
+                    if (companionTypes.some(t => type.includes(t)) && !path.includes('/Weapon/')) {
+                        result.companion.push({ name: it.name, rootName: this.getRootName(it.name), image: it.imageName ? `${this.IMAGE_BASE}${it.imageName}` : null });
+                    }
+                });
+                return result;
+            },
+
+            generateModConstraints() {
+                const pick = (opts) => {
+                    const rand = Math.random() * 100;
+                    let cur = 0;
+                    for (const o of opts) { cur += o.prob; if (rand <= cur) return o.label; }
+                    return opts[0].label;
+                };
+                const wfFixed = 32.5;
+                const wfOthers = (100 - wfFixed) / 9;
+                const wfOpts = [
+                    { label: 'アビリティ威力系MOD禁止', prob: wfOthers }, { label: 'アビリティ時間系MOD禁止', prob: wfOthers },
+                    { label: 'アビリティ範囲系MOD禁止', prob: wfOthers }, { label: 'アビリティ効率系MOD禁止', prob: wfOthers },
+                    { label: 'ローリングガード禁止', prob: wfOthers }, { label: 'アダプテーション禁止', prob: wfOthers },
+                    { label: 'エクシラス枠禁止', prob: wfOthers }, { label: 'アルケイン1つ禁止', prob: wfOthers },
+                    { label: '割れたMODを使用', prob: wfOthers }, { label: '縛りなし', prob: 30.0 },
+                    { label: 'アルケイン2つ禁止', prob: 2.0 }, { label: 'MODなし', prob: 0.5 }
+                ];
+                const wpFixed = 32.5;
+                const wpOthers = (100 - wpFixed) / 7;
+                const wpOpts = [
+                    { label: '基礎威力系MOD禁止', prob: wpOthers }, { label: '攻撃速度・発射速度系MOD禁止', prob: wpOthers },
+                    { label: '属性MOD禁止', prob: wpOthers }, { label: '亜鉛MOD禁止', prob: wpOthers },
+                    { label: 'エクシラス枠禁止', prob: wpOthers }, { label: 'アルケイン禁止', prob: wpOthers },
+                    { label: '割れたMODを使用', prob: wpOthers }, { label: 'ヘビー攻撃・セカンダリ射撃禁止', prob: 2.0 },
+                    { label: '縛りなし', prob: 30.0 }, { label: 'MODなし', prob: 0.5 }
+                ];
+                return { warframe: pick(wfOpts), primary: pick(wpOpts), secondary: pick(wpOpts), melee: pick(wpOpts) };
+            },
+
+            pickUnique(items, count) {
+                const groups = {};
+                items.forEach(i => { if(!groups[i.rootName]) groups[i.rootName] = []; groups[i.rootName].push(i); });
+                const bases = Object.values(groups).map(g => g[0]);
+                return bases.sort(() => Math.random() - 0.5).slice(0, count);
+            }
+        };
+
+        const container = document.getElementById('roulette-container');
+        const btn = document.getElementById('spin-btn');
+
+        const saved = localStorage.getItem('lastRouletteResult');
+        if (saved) { displaySelection(JSON.parse(saved)); btn.innerText = '抽選をやり直す'; }
+
+        btn.addEventListener('click', async () => {
+            btn.disabled = true; btn.innerText = 'データ取得中...';
+            const data = await rouletteManager.fetchData();
+            if (data) {
+                const selection = {
+                    warframes: rouletteManager.pickUnique(data.warframes, 3),
+                    primary: rouletteManager.pickUnique(data.primary, 3),
+                    secondary: rouletteManager.pickUnique(data.secondary, 3),
+                    melee: rouletteManager.pickUnique(data.melee, 3),
+                    companion: rouletteManager.pickUnique(data.companion, 3),
+                    constraints: rouletteManager.generateModConstraints()
+                };
+                
+                const usedAbilities = new Set();
+                selection.warframes.forEach(wf => {
+                    let abi;
+                    let attempts = 0;
+                    do {
+                        abi = rouletteManager.helminthAbilities[Math.floor(Math.random() * rouletteManager.helminthAbilities.length)];
+                        const meta = rouletteManager.abilityMetadata[abi] || { icon: null, originalFrame: 'Unknown' };
+                        
+                        // Conflict Check: Base frame must not match original frame of ability
+                        const isConflict = meta.originalFrame === wf.rootName;
+                        
+                        attempts++;
+                        if (!usedAbilities.has(abi) && !isConflict) break;
+                        if (attempts >= 100) break;
+                    } while (true);
+                    
+                    usedAbilities.add(abi);
+                    const meta = rouletteManager.abilityMetadata[abi] || { icon: null, originalFrame: 'Unknown' };
+                    wf.helminth = { name: abi, icon: meta.icon, originalFrame: meta.originalFrame, slot: Math.floor(Math.random() * 4) + 1 };
+                });
+
+                localStorage.setItem('lastRouletteResult', JSON.stringify(selection));
+                displaySelection(selection);
+                btn.innerText = '抽選をやり直す';
+            } else { alert('データ取得に失敗しました。'); btn.innerText = '抽選を開始'; }
+            btn.disabled = false;
+        });
+
+        function displaySelection(selection) {
+            const categories = [
+                { key: 'warframes', label: 'Warframe', constraintKey: 'warframe' },
+                { key: 'primary', label: 'プライマリ', constraintKey: 'primary' },
+                { key: 'secondary', label: 'セカンダリ', constraintKey: 'secondary' },
+                { key: 'melee', label: '近接', constraintKey: 'melee' },
+                { key: 'companion', label: 'コンパニオン' }
+            ];
+
+            container.innerHTML = categories.map(cat => {
+                const items = selection[cat.key] || [];
+                return `
+                    <div class="roulette-section">
+                        <div class="roulette-section-header">
+                            ${cat.label}
+                            ${cat.constraintKey && selection.constraints ? `<span class="mod-constraint">【MOD縛り: ${selection.constraints[cat.constraintKey]}】</span>` : ''}
+                        </div>
+                        <div class="roulette-grid">
+                            ${items.map(item => `
+                                <div class="roulette-card">
+                                    <div class="card-image-wrapper">
+                                        <img src="${item.image || 'https://via.placeholder.com/200'}" class="card-image" onerror="this.src='https://via.placeholder.com/200'">
+                                    </div>
+                                    <div class="card-name">${item.name}</div>
+                                    ${cat.key === 'warframes' && item.helminth ? `
+                                        <div class="helminth-box">
+                                            <div class="helminth-icon-wrapper">
+                                                <img src="${item.helminth.icon || ''}" class="helminth-icon" onerror="this.style.display='none'">
+                                            </div>
+                                            <div class="helminth-info">
+                                                <div class="helminth-name">${item.helminth.name}</div>
+                                                <div class="helminth-origin">from ${item.helminth.originalFrame}</div>
+                                            </div>
+                                            <div class="helminth-slot-jersey">
+                                                <div class="jersey-label">SLOT</div>
+                                                <div class="jersey-number">${item.helminth.slot}</div>
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
